@@ -12,7 +12,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { APP_VERSION, APP_BUILD, APP_ENVIRONMENT } from '../../constants/version';
-import { User, Settings, ChevronRight, BookOpen, Bookmark, ShieldCheck, HelpCircle, Info, Sparkles } from 'lucide-react-native';
+import { User, Settings, ChevronRight, BookOpen, Bookmark, ShieldCheck, HelpCircle, Info, Sparkles, LogOut } from 'lucide-react-native';
 import { AccessibilityIcon } from '../../components/AccessibilityIcon';
 import GameGuideModal from '../../components/game/GameGuideModal';
 
@@ -20,8 +20,8 @@ export default function MaisScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { t } = useLanguage();
-  const { colors, openAccessibilityModal } = useTheme();
-  const { user } = useAuth();
+  const { colors, openAccessibilityModal, isDark } = useTheme();
+  const { user, logout } = useAuth();
   const [showGuideModal, setShowGuideModal] = useState(false);
 
   const rawRole = (user?.tipoUsuario || (user as any)?.role || (user as any)?.tipo || (user as any)?.tipo_usuario || '').toString().toUpperCase();
@@ -72,6 +72,35 @@ export default function MaisScreen() {
                 </View>
                 <Text style={[styles.menuItemSublabel, { color: colors.textMuted }]}>
                   {t('more.adminPanelDesc') || 'Trilhas globais, usuários e matérias'}
+                </Text>
+              </View>
+            </View>
+            <ChevronRight size={20} color={colors.textMuted} />
+          </TouchableOpacity>
+        )}
+
+        {/* Opção Gerenciar Minhas Trilhas & Questões (Professor / Admin) */}
+        {(rawRole === 'PROFESSOR' || isAdminOrOwner) && (
+          <TouchableOpacity
+            style={[styles.menuItem, { backgroundColor: colors.card, borderLeftWidth: 6, borderLeftColor: '#0284C7' }]}
+            onPress={() => router.push('/minhas-trilhas' as any)}
+            activeOpacity={0.85}
+          >
+            <View style={styles.menuItemLeft}>
+              <View style={[styles.iconContainer, { backgroundColor: '#0284C7' }]}>
+                <BookOpen size={22} color="#ffffff" />
+              </View>
+              <View>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={[styles.menuItemLabel, { color: colors.text }]}>
+                    Gerenciar Minhas Trilhas & Questões
+                  </Text>
+                  <View style={[styles.adminBadge, { backgroundColor: '#0284C7' }]}>
+                    <Text style={styles.adminBadgeText}>PROFESSOR</Text>
+                  </View>
+                </View>
+                <Text style={[styles.menuItemSublabel, { color: colors.textMuted }]}>
+                  Seções, questões, quizzes manuais e geração por IA
                 </Text>
               </View>
             </View>
@@ -243,6 +272,40 @@ export default function MaisScreen() {
             Ambiente: {APP_ENVIRONMENT} • Sistema Atualizado
           </Text>
         </View>
+
+        {/* Botão Sair da Conta (Logout) */}
+        <TouchableOpacity
+          style={[
+            styles.menuItem,
+            styles.logoutBtn,
+            { backgroundColor: isDark ? '#1F1215' : '#FEF2F2', borderColor: '#EF4444' }
+          ]}
+          onPress={async () => {
+            try {
+              await logout();
+              router.replace('/(auth)/login' as any);
+            } catch (err) {
+              console.error('Erro ao sair da conta:', err);
+              router.replace('/(auth)/login' as any);
+            }
+          }}
+          activeOpacity={0.85}
+        >
+          <View style={styles.menuItemLeft}>
+            <View style={[styles.iconContainer, { backgroundColor: '#EF4444', borderColor: '#DC2626' }]}>
+              <LogOut size={20} color="#ffffff" />
+            </View>
+            <View>
+              <Text style={[styles.menuItemLabel, { color: '#EF4444' }]}>
+                {t('common.logout') || 'Sair da Conta'}
+              </Text>
+              <Text style={[styles.menuItemSublabel, { color: isDark ? '#FCA5A5' : '#991B1B' }]}>
+                Desconectar deste dispositivo com segurança
+              </Text>
+            </View>
+          </View>
+          <ChevronRight size={20} color="#EF4444" />
+        </TouchableOpacity>
       </View>
     </ScrollView>
     <GameGuideModal
@@ -325,6 +388,12 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 9,
     fontWeight: '900',
+  },
+  logoutBtn: {
+    borderWidth: 2,
+    borderLeftWidth: 6,
+    borderLeftColor: '#EF4444',
+    marginTop: 4,
   },
   versionCard: {
     padding: 16,

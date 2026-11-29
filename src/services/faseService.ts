@@ -78,3 +78,48 @@ export const concluirFase = async (dados: {
   const response = await api.post(API_ENDPOINTS.PROGRESSO.SALVAR, payload);
   return response.data;
 };
+
+export const criarFase = async (dados: {
+  titulo: string;
+  descricao?: string;
+  conteudo?: string;
+  ordem?: number;
+  trilhaId: string;
+  secaoId: string;
+  perguntas: any[];
+  personagem_selecionado?: string;
+  cenario?: string;
+}): Promise<Fase> => {
+  const payload = {
+    titulo: dados.titulo.trim(),
+    descricao: dados.descricao?.trim() || '',
+    conteudo: dados.conteudo?.trim() || '',
+    ordem: dados.ordem !== undefined ? Number(dados.ordem) : 1,
+    trilhaId: dados.trilhaId,
+    secaoId: dados.secaoId,
+    perguntas: Array.isArray(dados.perguntas) ? dados.perguntas : [],
+    personagem_selecionado: dados.personagem_selecionado || 'Samurai',
+    cenario: dados.cenario || 'deserto',
+  };
+  const response = await api.post('/api/fases', payload);
+  return response.data;
+};
+
+export const atualizarFase = async (
+  id: string,
+  dados: Partial<{
+    titulo: string;
+    descricao: string;
+    conteudo: string;
+    ordem: number;
+    perguntas: any[];
+    secaoId: string;
+  }>
+): Promise<Fase> => {
+  const response = await api.put(`/api/fases/${id}`, dados);
+  return response.data;
+};
+
+export const excluirFase = async (id: string): Promise<void> => {
+  await api.delete(`/api/fases/${id}`);
+};

@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -62,6 +63,8 @@ export default function GameGuideModal({
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useTheme();
   const { t } = useLanguage();
+  const { width, height } = useWindowDimensions();
+  const isLandscape = width > height;
 
   const [activeTab, setActiveTab] = useState<'trail' | 'game' | 'ai' | 'tips'>(initialTab);
   const [prevVisible, setPrevVisible] = useState(visible);
@@ -172,46 +175,76 @@ export default function GameGuideModal({
             {
               backgroundColor: colors.background,
               borderColor: isDark ? '#2D3748' : '#E2E8F0',
-              paddingBottom: Math.max(insets.bottom + 12, 16),
+              paddingBottom: isLandscape ? 4 : Math.max(insets.bottom + 12, 16),
+              height: isLandscape ? '96%' : '88%',
             },
           ]}
         >
           {/* Header */}
-          <View style={[styles.modalHeader, { borderBottomColor: isDark ? '#262626' : '#F1F5F9' }]}>
+          <View
+            style={[
+              styles.modalHeader,
+              isLandscape && styles.modalHeaderLandscape,
+              { borderBottomColor: isDark ? '#262626' : '#F1F5F9' },
+            ]}
+          >
             <View style={styles.headerTitleRow}>
-              <View style={[styles.headerIconBadge, { backgroundColor: '#4F46E522' }]}>
-                <Crown size={20} color="#6366F1" />
+              <View
+                style={[
+                  styles.headerIconBadge,
+                  isLandscape && styles.headerIconBadgeLandscape,
+                  { backgroundColor: '#4F46E522' },
+                ]}
+              >
+                <Crown size={isLandscape ? 16 : 20} color="#6366F1" />
               </View>
-              <View>
-                <Text style={[styles.modalTitle, { color: colors.text }]}>
+              <View style={{ flex: 1 }}>
+                <Text
+                  style={[
+                    styles.modalTitle,
+                    isLandscape && { fontSize: 14 },
+                    { color: colors.text },
+                  ]}
+                  numberOfLines={1}
+                >
                   {t('trail.guideTitle') || 'Guia do Jogo & Trilha'}
                 </Text>
-                <Text style={[styles.modalSubtitle, { color: colors.textMuted }]}>
-                  {t('trail.guideSubtitle') || 'Mecânicas, Chefões, Modos e Mestre IA'}
-                </Text>
+                {!isLandscape && (
+                  <Text style={[styles.modalSubtitle, { color: colors.textMuted }]}>
+                    {t('trail.guideSubtitle') || 'Mecânicas, Chefões, Modos e Mestre IA'}
+                  </Text>
+                )}
               </View>
             </View>
 
             <TouchableOpacity onPress={onClose} style={styles.closeModalBtn} activeOpacity={0.7}>
-              <X size={22} color={colors.text} />
+              <X size={isLandscape ? 18 : 22} color={colors.text} />
             </TouchableOpacity>
           </View>
 
           {/* Abas Superiores */}
-          <View style={[styles.tabsBar, { borderBottomColor: isDark ? '#262626' : '#E5E7EB' }]}>
+          <View
+            style={[
+              styles.tabsBar,
+              isLandscape && styles.tabsBarLandscape,
+              { borderBottomColor: isDark ? '#262626' : '#E5E7EB' },
+            ]}
+          >
             {/* Tab 1: A Trilha */}
             <TouchableOpacity
               style={[
                 styles.tabBtn,
+                isLandscape && styles.tabBtnLandscape,
                 activeTab === 'trail' && [styles.tabBtnActive, { borderBottomColor: '#4F46E5' }],
               ]}
               onPress={() => setActiveTab('trail')}
               activeOpacity={0.8}
             >
-              <Compass size={16} color={activeTab === 'trail' ? '#4F46E5' : colors.textMuted} />
+              <Compass size={isLandscape ? 14 : 16} color={activeTab === 'trail' ? '#4F46E5' : colors.textMuted} />
               <Text
                 style={[
                   styles.tabBtnText,
+                  isLandscape && { fontSize: 11 },
                   { color: activeTab === 'trail' ? '#4F46E5' : colors.textMuted },
                   activeTab === 'trail' && styles.tabBtnTextActive,
                 ]}
@@ -224,15 +257,17 @@ export default function GameGuideModal({
             <TouchableOpacity
               style={[
                 styles.tabBtn,
+                isLandscape && styles.tabBtnLandscape,
                 activeTab === 'game' && [styles.tabBtnActive, { borderBottomColor: '#F59E0B' }],
               ]}
               onPress={() => setActiveTab('game')}
               activeOpacity={0.8}
             >
-              <Swords size={16} color={activeTab === 'game' ? '#F59E0B' : colors.textMuted} />
+              <Swords size={isLandscape ? 14 : 16} color={activeTab === 'game' ? '#F59E0B' : colors.textMuted} />
               <Text
                 style={[
                   styles.tabBtnText,
+                  isLandscape && { fontSize: 11 },
                   { color: activeTab === 'game' ? '#F59E0B' : colors.textMuted },
                   activeTab === 'game' && styles.tabBtnTextActive,
                 ]}
@@ -246,15 +281,17 @@ export default function GameGuideModal({
               style={[
                 styles.tabBtn,
                 styles.tabBtnAi,
+                isLandscape && styles.tabBtnLandscape,
                 activeTab === 'ai' && [styles.tabBtnActive, { borderBottomColor: '#8B5CF6' }],
               ]}
               onPress={() => setActiveTab('ai')}
               activeOpacity={0.8}
             >
-              <Sparkles size={16} color={activeTab === 'ai' ? '#A855F7' : '#9333EA'} />
+              <Sparkles size={isLandscape ? 14 : 16} color={activeTab === 'ai' ? '#A855F7' : '#9333EA'} />
               <Text
                 style={[
                   styles.tabBtnText,
+                  isLandscape && { fontSize: 11 },
                   { color: activeTab === 'ai' ? '#8B5CF6' : colors.textMuted },
                   activeTab === 'ai' && styles.tabBtnTextActive,
                 ]}
@@ -270,15 +307,17 @@ export default function GameGuideModal({
             <TouchableOpacity
               style={[
                 styles.tabBtn,
+                isLandscape && styles.tabBtnLandscape,
                 activeTab === 'tips' && [styles.tabBtnActive, { borderBottomColor: '#10B981' }],
               ]}
               onPress={() => setActiveTab('tips')}
               activeOpacity={0.8}
             >
-              <Zap size={16} color={activeTab === 'tips' ? '#10B981' : colors.textMuted} />
+              <Zap size={isLandscape ? 14 : 16} color={activeTab === 'tips' ? '#10B981' : colors.textMuted} />
               <Text
                 style={[
                   styles.tabBtnText,
+                  isLandscape && { fontSize: 11 },
                   { color: activeTab === 'tips' ? '#10B981' : colors.textMuted },
                   activeTab === 'tips' && styles.tabBtnTextActive,
                 ]}
@@ -529,28 +568,42 @@ export default function GameGuideModal({
           {activeTab === 'ai' && (
             <View style={styles.aiTabContainer}>
               {/* Banner de Guardrail Estrito */}
-              <View style={[styles.aiGuardrailBanner, { backgroundColor: isDark ? '#2E1065' : '#F5F3FF', borderColor: '#8B5CF6' }]}>
-                <Shield size={16} color="#8B5CF6" />
-                <Text style={[styles.aiGuardrailText, { color: isDark ? '#DDD6FE' : '#5B21B6' }]}>
+              <View
+                style={[
+                  styles.aiGuardrailBanner,
+                  isLandscape && styles.aiGuardrailBannerLandscape,
+                  { backgroundColor: isDark ? '#2E1065' : '#F5F3FF', borderColor: '#8B5CF6' },
+                ]}
+              >
+                <Shield size={isLandscape ? 13 : 16} color="#8B5CF6" />
+                <Text
+                  style={[
+                    styles.aiGuardrailText,
+                    isLandscape && { fontSize: 10, lineHeight: 13 },
+                    { color: isDark ? '#DDD6FE' : '#5B21B6' },
+                  ]}
+                  numberOfLines={isLandscape ? 1 : 3}
+                >
                   O Oráculo responde <Text style={{ fontWeight: '900' }}>exclusivamente sobre o EstudeMy Game</Text>. Dúvidas fora do jogo são estritamente recusadas.
                 </Text>
                 <TouchableOpacity onPress={handleClearChat} style={styles.clearBtn} activeOpacity={0.7}>
-                  <RotateCcw size={14} color="#8B5CF6" />
+                  <RotateCcw size={isLandscape ? 12 : 14} color="#8B5CF6" />
                 </TouchableOpacity>
               </View>
 
               {/* Chips de Perguntas Rápidas */}
-              <View style={styles.quickChipsWrapper}>
+              <View style={[styles.quickChipsWrapper, isLandscape && { paddingVertical: 4 }]}>
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.quickChipsContent}
+                  contentContainerStyle={[styles.quickChipsContent, isLandscape && { gap: 6 }]}
                 >
                   {quickQuestions.map((q, idx) => (
                     <TouchableOpacity
                       key={idx}
                       style={[
                         styles.quickChip,
+                        isLandscape && styles.quickChipLandscape,
                         {
                           backgroundColor: isDark ? '#1F2937' : '#F1F5F9',
                           borderColor: isDark ? '#374151' : '#CBD5E1',
@@ -560,7 +613,15 @@ export default function GameGuideModal({
                       disabled={isAiLoading}
                       activeOpacity={0.7}
                     >
-                      <Text style={[styles.quickChipText, { color: colors.text }]}>{q.label}</Text>
+                      <Text
+                        style={[
+                          styles.quickChipText,
+                          isLandscape && { fontSize: 10 },
+                          { color: colors.text },
+                        ]}
+                      >
+                        {q.label}
+                      </Text>
                     </TouchableOpacity>
                   ))}
                 </ScrollView>
@@ -570,7 +631,10 @@ export default function GameGuideModal({
               <ScrollView
                 ref={chatScrollRef}
                 style={styles.chatMessagesScroll}
-                contentContainerStyle={{ padding: 12, gap: 12, paddingBottom: 16 }}
+                contentContainerStyle={[
+                  { padding: 12, gap: 10, paddingBottom: 16 },
+                  isLandscape && { padding: 8, gap: 6, paddingBottom: 10 },
+                ]}
                 showsVerticalScrollIndicator={false}
               >
                 {messages.map((msg) => {
@@ -654,6 +718,7 @@ export default function GameGuideModal({
               <View
                 style={[
                   styles.chatInputBar,
+                  isLandscape && styles.chatInputBarLandscape,
                   {
                     backgroundColor: isDark ? '#111827' : '#F8FAFC',
                     borderTopColor: isDark ? '#1F2937' : '#E2E8F0',
@@ -663,13 +728,14 @@ export default function GameGuideModal({
                 <TextInput
                   style={[
                     styles.chatTextInput,
+                    isLandscape && styles.chatTextInputLandscape,
                     {
                       backgroundColor: isDark ? '#1F2937' : '#FFFFFF',
                       color: colors.text,
                       borderColor: isDark ? '#374151' : '#CBD5E1',
                     },
                   ]}
-                  placeholder="Pergunte sobre chefões, Parry, heróis..."
+                  placeholder={isLandscape ? "Pergunte sobre o jogo ao Oráculo..." : "Pergunte sobre chefões, Parry, heróis..."}
                   placeholderTextColor={colors.textMuted}
                   value={inputMessage}
                   onChangeText={setInputMessage}
@@ -680,6 +746,7 @@ export default function GameGuideModal({
                 <TouchableOpacity
                   style={[
                     styles.sendBtn,
+                    isLandscape && styles.sendBtnLandscape,
                     {
                       backgroundColor: inputMessage.trim() && !isAiLoading ? '#8B5CF6' : '#9CA3AF',
                     },
@@ -688,7 +755,7 @@ export default function GameGuideModal({
                   disabled={!inputMessage.trim() || isAiLoading}
                   activeOpacity={0.8}
                 >
-                  <Send size={18} color="#ffffff" />
+                  <Send size={isLandscape ? 15 : 18} color="#ffffff" />
                 </TouchableOpacity>
               </View>
             </View>
@@ -1075,5 +1142,48 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 15,
     fontWeight: '900',
+  },
+  modalHeaderLandscape: {
+    paddingTop: 8,
+    paddingBottom: 6,
+    paddingHorizontal: 12,
+  },
+  headerIconBadgeLandscape: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+  },
+  tabsBarLandscape: {
+    borderBottomWidth: 1,
+  },
+  tabBtnLandscape: {
+    paddingVertical: 6,
+    gap: 4,
+  },
+  aiGuardrailBannerLandscape: {
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    marginHorizontal: 8,
+    marginTop: 4,
+    borderRadius: 6,
+  },
+  quickChipLandscape: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 12,
+  },
+  chatInputBarLandscape: {
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+  },
+  chatTextInputLandscape: {
+    height: 34,
+    paddingHorizontal: 12,
+    fontSize: 12,
+  },
+  sendBtnLandscape: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
   },
 });

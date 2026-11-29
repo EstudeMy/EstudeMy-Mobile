@@ -36,7 +36,8 @@ export default function TabLayout() {
   const safeBottom = Math.max(insets.bottom, Platform.OS === 'android' ? 24 : 12);
   const tabHeight = 62 + safeBottom;
 
-  const isProfessor = user?.tipoUsuario === 'PROFESSOR';
+  const rawRole = (user?.tipoUsuario || (user as any)?.role || '').toString().toUpperCase();
+  const isProfessor = rawRole === 'PROFESSOR' || rawRole === 'ADMINISTRADOR' || rawRole === 'ADMIN' || rawRole === 'OWNER';
 
   return (
     <Tabs

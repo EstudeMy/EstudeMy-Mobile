@@ -27,6 +27,7 @@ import {
 import { obterExtratoProfessor } from '../../services/pagamentoService';
 import { getTrackImage } from '../../constants/assets';
 import QRCodeModal from '../../components/QRCodeModal';
+import TeacherContentManager from '../../components/teacher/TeacherContentManager';
 import {
   BookOpen,
   PlusCircle,
@@ -43,6 +44,7 @@ import {
   ArrowRight,
   TrendingUp,
   Wallet,
+  Layers,
 } from 'lucide-react-native';
 import { AccessibilityIcon } from '../../components/AccessibilityIcon';
 
@@ -74,10 +76,16 @@ export default function MinhasTrilhasScreen() {
     taxaEstudeMy: number;
   } | null>(null);
 
+  // Sub-Aba Superior: Minhas Trilhas vs Gestão de Conteúdo (Seções & Questões)
+  const [mainTab, setMainTab] = useState<'trilhas' | 'gestao'>('trilhas');
+  const [managedTrailId, setManagedTrailId] = useState<string>('');
+
+  const rawRole = (user?.tipoUsuario || (user as any)?.role || '').toString().toUpperCase();
   const isTeacherOrStaff =
-    user?.tipoUsuario === 'PROFESSOR' ||
-    user?.tipoUsuario === 'ADMINISTRADOR' ||
-    user?.tipoUsuario === 'OWNER';
+    rawRole === 'PROFESSOR' ||
+    rawRole === 'ADMINISTRADOR' ||
+    rawRole === 'ADMIN' ||
+    rawRole === 'OWNER';
 
   const loadData = useCallback(async () => {
     if (!user) return;
@@ -310,7 +318,44 @@ export default function MinhasTrilhasScreen() {
           </View>
         </View>
 
-        {/* Card de Faturamento e Repasses do Professor (85% Professor / 15% EstudeMy) */}
+        {/* Seletor Superior de Modos da Aba do Professor */}
+        <View style={[styles.mainTabSwitcher, { backgroundColor: colors.cardSecondary }]}>
+          <TouchableOpacity
+            style={[styles.mainTabBtn, mainTab === 'trilhas' && styles.mainTabBtnActive]}
+            onPress={() => setMainTab('trilhas')}
+            activeOpacity={0.8}
+          >
+            <BookOpen size={16} color={mainTab === 'trilhas' ? '#ffffff' : colors.textMuted} />
+            <Text style={[styles.mainTabBtnText, mainTab === 'trilhas' && styles.mainTabBtnTextActive]}>
+              Minhas Trilhas & Vendas
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.mainTabBtn, mainTab === 'gestao' && styles.mainTabBtnActiveGestao]}
+            onPress={() => setMainTab('gestao')}
+            activeOpacity={0.8}
+          >
+            <Layers size={16} color={mainTab === 'gestao' ? '#ffffff' : '#8B5CF6'} />
+            <Text style={[styles.mainTabBtnText, mainTab === 'gestao' && styles.mainTabBtnTextActive]}>
+              Seções & Questões
+            </Text>
+            <View style={styles.aiTagBadge}>
+              <Text style={styles.aiTagBadgeText}>IA</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+
+        {/* MODO GESTÃO DE SEÇÕES E QUESTÕES (PROFESSOR) */}
+        {mainTab === 'gestao' ? (
+          <TeacherContentManager
+            trilhas={trilhas}
+            initialSelectedTrailId={managedTrailId || (trilhas[0] ? trilhas[0]._id : '')}
+            onRefreshTrilhas={loadData}
+          />
+        ) : (
+          <>
+            {/* Card de Faturamento e Repasses do Professor (85% Professor / 15% EstudeMy) */}
         <View style={[styles.financeCard, { backgroundColor: colors.card }]}>
           <View style={styles.financeHeaderRow}>
             <View style={styles.financeIconWrap}>
@@ -562,13 +607,29 @@ export default function MinhasTrilhasScreen() {
                       </Text>
                       <ArrowRight size={16} color="#ffffff" style={{ marginLeft: 6 }} />
                     </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={styles.manageTrailBtn}
+                      onPress={() => {
+                        setManagedTrailId(item._id);
+                        setMainTab('gestao');
+                      }}
+                      activeOpacity={0.85}
+                    >
+                      <Layers size={15} color="#ffffff" style={{ marginRight: 6 }} />
+                      <Text style={styles.manageTrailBtnText}>
+                        Seções & Questões (IA)
+                      </Text>
+                    </TouchableOpacity>
                   </View>
                 </View>
               </View>
             );
           })
         )}
-      </ScrollView>
+      </>
+    )}
+  </ScrollView>
 
       {/* Modal de Exibição do QR Code da Trilha */}
       {selectedTrilhaForQr && (
@@ -1012,6 +1073,77 @@ const styles = StyleSheet.create({
   openTrailBtnText: {
     color: '#ffffff',
     fontSize: 14,
+    fontWeight: '900',
+  },
+  manageTrailBtn: {
+    flex: 1.2,
+    backgroundColor: '#8B5CF6',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    borderRadius: 10,
+    borderWidth: 2.5,
+    borderColor: '#1b1b1b',
+  },
+  manageTrailBtnText: {
+    color: '#ffffff',
+    fontSize: 13,
+    fontWeight: '900',
+  },
+  mainTabSwitcher: {
+    flexDirection: 'row',
+    borderRadius: 14,
+    padding: 4,
+    borderWidth: 2,
+    borderColor: '#1b1b1b',
+    gap: 6,
+    marginBottom: 16,
+  },
+  mainTabBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 11,
+    borderRadius: 10,
+  },
+  mainTabBtnActive: {
+    backgroundColor: '#4F46E5',
+    shadowColor: '#000000',
+    shadowOffset: { width: 1, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 2,
+    elevation: 3,
+  },
+  mainTabBtnActiveGestao: {
+    backgroundColor: '#8B5CF6',
+    shadowColor: '#000000',
+    shadowOffset: { width: 1, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 2,
+    elevation: 3,
+  },
+  mainTabBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#94A3B8',
+  },
+  mainTabBtnTextActive: {
+    color: '#ffffff',
+    fontWeight: '900',
+  },
+  aiTagBadge: {
+    backgroundColor: '#F59E0B',
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+    borderRadius: 4,
+    marginLeft: 2,
+  },
+  aiTagBadgeText: {
+    color: '#000000',
+    fontSize: 9,
     fontWeight: '900',
   },
   loadingBox: {

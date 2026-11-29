@@ -67,8 +67,41 @@ export default function RankingScreen() {
             list = raw.users;
           }
         } catch (apiErr) {
-          console.warn('[Ranking] Falha ao carregar ranking da API, usando lista base:', apiErr);
+          console.warn('[Ranking] Falha ao carregar ranking da API:', apiErr);
         }
+
+        // Se a rota específica de ranking estiver vazia, busca os usuários reais cadastrados no banco de dados
+        if (list.length === 0) {
+          try {
+            const usersRes = await api.get('/api/users');
+            const usersData = Array.isArray(usersRes.data)
+              ? usersRes.data
+              : Array.isArray(usersRes.data?.users)
+                ? usersRes.data.users
+                : [];
+            if (usersData.length > 0) {
+              list = usersData.map((u: any) => ({
+                _id: u._id || u.id,
+                nome: u.nome || u.name,
+                username: u.username,
+                personagem: u.personagem || 'Samurai',
+                xpTotal: Number(u.xpTotal) || 0,
+                mediaAcertos: Number(u.mediaAcertos || u.acertosPercentual) || 0,
+              }));
+            }
+          } catch (usersErr) {
+            console.warn('[Ranking] Falha ao consultar /api/users:', usersErr);
+          }
+        }
+
+        // Filtro estrito: remover qualquer dado mockado ou teste sintético
+        list = list.filter((u) => {
+          const id = String(u._id || (u as any).id || '');
+          if (!id || id.startsWith('mock') || id.startsWith('fake') || id.startsWith('dummy')) return false;
+          const name = String(u.nome || u.name || u.username || '').toLowerCase();
+          if (name.includes('mock') || name.includes('fake') || name.includes('dummy')) return false;
+          return true;
+        });
 
         if (user) {
           const myId = user._id || user.id;
@@ -321,9 +354,11 @@ export default function RankingScreen() {
             <View style={{ alignItems: 'flex-end' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <Zap size={16} color="#F59E0B" fill="#F59E0B" />
-                <Text style={[styles.scoreText, { color: '#F59E0B' }]}>{item.speedrunPontos || 1500} pts</Text>
+                <Text style={[styles.scoreText, { color: '#F59E0B' }]}>{item.speedrunPontos ? `${item.speedrunPontos} pts` : `${item.xpTotal || 0} XP`}</Text>
               </View>
-              <Text style={{ fontSize: 12, color: colors.textMuted, fontWeight: '700' }}>⏱️ {item.speedrunTempo || '25s'}</Text>
+              {item.speedrunTempo ? (
+                <Text style={{ fontSize: 12, color: colors.textMuted, fontWeight: '700' }}>⏱️ {item.speedrunTempo}</Text>
+              ) : null}
             </View>
           )}
 
@@ -341,7 +376,7 @@ export default function RankingScreen() {
             <View style={{ alignItems: 'flex-end' }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
                 <Swords size={16} color="#F43F5E" />
-                <Text style={[styles.scoreText, { color: '#FB7185' }]}>{item.bossesDerrotados || 1}/4 Chefes</Text>
+                <Text style={[styles.scoreText, { color: '#FB7185' }]}>{item.bossesDerrotados !== undefined ? `${item.bossesDerrotados}/4` : '0/4'} Chefes</Text>
               </View>
               <Text style={{ fontSize: 11, color: colors.textMuted, fontWeight: '700' }}>Arena dos Mestres</Text>
             </View>

@@ -33,6 +33,7 @@ import { buscarFasePorId, buscarFasesPorTrilha, Fase } from '../../services/fase
 import { registrarFaseConcluida } from '../../services/progressoService';
 import { buscarTrilhaPorId, listarTrilhas } from '../../services/trilhaService';
 import GameGuideModal from '../../components/game/GameGuideModal';
+import { AccessibilityIcon } from '../../components/AccessibilityIcon';
 import { registrarSessaoQuiz } from '../../services/adaptiveRecommendationService';
 
 export default function GameScreen() {
@@ -44,7 +45,14 @@ export default function GameScreen() {
   }>();
   const router = useRouter();
   const { user, refreshUser, updateUserState } = useAuth();
-  const { colors } = useTheme();
+  const {
+    colors,
+    openAccessibilityModal,
+    daltonism,
+    fontScale,
+    fontSizeMultiplier,
+    highContrast,
+  } = useTheme();
 
   // Estados de Carregamento e Fases
   const [fase, setFase] = useState<Fase | null>(null);
@@ -143,6 +151,49 @@ export default function GameScreen() {
       if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
     };
   }, [rotateAnim, pulseAnim, overlayOpacity]);
+
+  // Sincronização Dinâmica de Acessibilidade com o Jogo (Web iframe e Mobile WebView)
+  useEffect(() => {
+    const accessPayload = JSON.stringify({
+      type: 'APPLY_ACCESSIBILITY',
+      daltonism: daltonism || 'none',
+      fontScale: fontScale || 'normal',
+      fontSizeMultiplier: fontSizeMultiplier || 1.0,
+      highContrast: !!highContrast,
+    });
+
+    if (isWeb && typeof window !== 'undefined') {
+      try {
+        const iframes = document.querySelectorAll('iframe');
+        iframes.forEach((ifr) => {
+          ifr.contentWindow?.postMessage(accessPayload, '*');
+        });
+      } catch (e) {
+        console.warn('Erro ao enviar acessibilidade para iframe:', e);
+      }
+    } else if (webViewRef.current) {
+      try {
+        webViewRef.current.injectJavaScript(`
+          (function() {
+            try {
+              window.postMessage(${JSON.stringify(accessPayload)}, '*');
+              if (window.applyAccessibility) {
+                window.applyAccessibility(${JSON.stringify({
+                  daltonism: daltonism || 'none',
+                  fontScale: fontScale || 'normal',
+                  fontSizeMultiplier: fontSizeMultiplier || 1.0,
+                  highContrast: !!highContrast,
+                })});
+              }
+            } catch (err) {}
+          })();
+          true;
+        `);
+      } catch (e) {
+        console.warn('Erro ao injetar acessibilidade no WebView:', e);
+      }
+    }
+  }, [daltonism, fontScale, fontSizeMultiplier, highContrast, isWeb]);
 
   // 3. Voltar para a Trilha
   const handleVoltar = useCallback(() => {
@@ -587,18 +638,20 @@ export default function GameScreen() {
   const defaultSkin = charKey === 'mago' ? 'mago_arcanista' : charKey === 'guerreiro' ? 'guerreiro_templario' : 'samurai_ronin';
   const skinKey = localSkin || (user as any)?.skin || (user as any)?.skinSelecionada || defaultSkin;
 
+  const accessParams = `&daltonism=${encodeURIComponent(daltonism || 'none')}&highContrast=${highContrast ? 'true' : 'false'}&fontScale=${encodeURIComponent(fontScale || 'normal')}&fontMultiplier=${fontSizeMultiplier || 1.0}`;
+
   const webGameSrc = isMundoAberto
-    ? `/game-pi/mundo_aberto.html?t=${iframeKey}&tema=${activeTema}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}`
-    : `/game-pi/index.html?t=${iframeKey}&tema=${activeTema}&phase=${activePhase}&modo=${activeModo}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}`;
+    ? `/game-pi/mundo_aberto.html?t=${iframeKey}&tema=${activeTema}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}${accessParams}`
+    : `/game-pi/index.html?t=${iframeKey}&tema=${activeTema}&phase=${activePhase}&modo=${activeModo}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}${accessParams}`;
 
   const isAndroid = Platform.OS === 'android';
   const localAndroidGameSrc = isMundoAberto
-    ? `file:///android_asset/game-pi/mundo_aberto.html?t=${iframeKey}&tema=${activeTema}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}`
-    : `file:///android_asset/game-pi/index.html?t=${iframeKey}&tema=${activeTema}&phase=${activePhase}&modo=${activeModo}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}`;
+    ? `file:///android_asset/game-pi/mundo_aberto.html?t=${iframeKey}&tema=${activeTema}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}${accessParams}`
+    : `file:///android_asset/game-pi/index.html?t=${iframeKey}&tema=${activeTema}&phase=${activePhase}&modo=${activeModo}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}${accessParams}`;
 
   const remoteGameSrc = isMundoAberto
-    ? `${cleanBase}/game-pi/mundo_aberto.html?t=${iframeKey}&tema=${activeTema}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}`
-    : `${cleanBase}/game-pi/index.html?t=${iframeKey}&tema=${activeTema}&phase=${activePhase}&modo=${activeModo}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}`;
+    ? `${cleanBase}/game-pi/mundo_aberto.html?t=${iframeKey}&tema=${activeTema}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}${accessParams}`
+    : `${cleanBase}/game-pi/index.html?t=${iframeKey}&tema=${activeTema}&phase=${activePhase}&modo=${activeModo}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}${accessParams}`;
 
   const mobileGameSrc = (isAndroid && !useRemoteFallback)
     ? localAndroidGameSrc
@@ -696,8 +749,20 @@ export default function GameScreen() {
                   phase: ${activePhase},
                   modo: '${activeModo}',
                   personagem: '${encodeURIComponent(charKey)}',
-                  skin: '${encodeURIComponent(skinKey)}'
+                  skin: '${encodeURIComponent(skinKey)}',
+                  daltonism: '${daltonism || 'none'}',
+                  highContrast: ${highContrast ? 'true' : 'false'},
+                  fontScale: '${fontScale || 'normal'}',
+                  fontSizeMultiplier: ${fontSizeMultiplier || 1.0}
                 };
+                if (window.applyAccessibility) {
+                  window.applyAccessibility({
+                    daltonism: '${daltonism || 'none'}',
+                    highContrast: ${highContrast ? 'true' : 'false'},
+                    fontScale: '${fontScale || 'normal'}',
+                    fontSizeMultiplier: ${fontSizeMultiplier || 1.0}
+                  });
+                }
                 true;
               `}
               onMessage={handleNativeMessage}
@@ -719,6 +784,7 @@ export default function GameScreen() {
             style={styles.floatingControlBtn}
             onPress={handleVoltar}
             activeOpacity={0.8}
+            accessibilityLabel="Voltar"
           >
             <ArrowLeft size={16} color="#ffffff" />
           </TouchableOpacity>
@@ -727,6 +793,7 @@ export default function GameScreen() {
             style={styles.floatingControlBtn}
             onPress={resetRotation}
             activeOpacity={0.8}
+            accessibilityLabel="Resetar Rotação"
           >
             <RotateCcw size={16} color="#ffffff" />
           </TouchableOpacity>
@@ -735,6 +802,7 @@ export default function GameScreen() {
             style={styles.floatingControlBtn}
             onPress={toggleRotationAngle}
             activeOpacity={0.8}
+            accessibilityLabel="Alternar Ângulo"
           >
             <Text style={styles.angleLabelText}>{portraitAngle}°</Text>
           </TouchableOpacity>
@@ -743,8 +811,20 @@ export default function GameScreen() {
             style={[styles.floatingControlBtn, { backgroundColor: '#8B5CF6' }]}
             onPress={() => setShowGuide(true)}
             activeOpacity={0.8}
+            accessibilityLabel="Guia do Jogo e Oráculo"
           >
             <Sparkles size={16} color="#ffffff" />
+          </TouchableOpacity>
+
+          {/* Botão de Acessibilidade Flutuante no Jogo */}
+          <TouchableOpacity
+            style={[styles.floatingControlBtn, styles.accessibilityGameBtn]}
+            onPress={openAccessibilityModal}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Opções de Acessibilidade, Visão e Daltonismo"
+          >
+            <AccessibilityIcon size={18} color="#000000" accentColor="#00AEEF" />
           </TouchableOpacity>
         </View>
 
@@ -931,6 +1011,11 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.3)',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  accessibilityGameBtn: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#0284C7',
   },
   angleLabelText: {
     color: '#ffffff',
