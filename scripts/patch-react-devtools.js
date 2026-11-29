@@ -18,11 +18,23 @@ const targetDir = path.join(
 );
 
 const mockContent = `/**
- * Web fallback for ReactDevToolsSettingsManager
+ * Web fallback for ReactDevToolsSettingsManager (Dual CommonJS + ES Module)
  */
-export function setGlobalHookSettings(settings) {}
-export function getGlobalHookSettings() { return null; }
-export default { setGlobalHookSettings, getGlobalHookSettings };
+function setGlobalHookSettings(_settings) {}
+
+function getGlobalHookSettings() {
+  return null;
+}
+
+var manager = {
+  setGlobalHookSettings: setGlobalHookSettings,
+  getGlobalHookSettings: getGlobalHookSettings,
+};
+
+module.exports = manager;
+module.exports.setGlobalHookSettings = setGlobalHookSettings;
+module.exports.getGlobalHookSettings = getGlobalHookSettings;
+module.exports.default = manager;
 `;
 
 try {
@@ -30,14 +42,11 @@ try {
     const webFile = path.join(targetDir, 'ReactDevToolsSettingsManager.web.js');
     const defaultFile = path.join(targetDir, 'ReactDevToolsSettingsManager.js');
 
-    if (!fs.existsSync(webFile)) {
-      fs.writeFileSync(webFile, mockContent, 'utf8');
-      console.log('[Patch] Criado ReactDevToolsSettingsManager.web.js');
-    }
-    if (!fs.existsSync(defaultFile)) {
-      fs.writeFileSync(defaultFile, mockContent, 'utf8');
-      console.log('[Patch] Criado ReactDevToolsSettingsManager.js');
-    }
+    fs.writeFileSync(webFile, mockContent, 'utf8');
+    console.log('[Patch] Atualizado ReactDevToolsSettingsManager.web.js');
+
+    fs.writeFileSync(defaultFile, mockContent, 'utf8');
+    console.log('[Patch] Atualizado ReactDevToolsSettingsManager.js');
   }
 } catch (e) {
   console.warn('[Patch] Aviso ao aplicar patch no react-native devtools:', e.message);

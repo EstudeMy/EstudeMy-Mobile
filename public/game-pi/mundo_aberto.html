@@ -2265,6 +2265,47 @@
 
             requestAnimationFrame(gameLoop);
         })();
+
+        // Acessibilidade Dinâmica em Tempo Real EstudeMy
+        window.applyAccessibility = function(data) {
+            if (!data) return;
+            var daltonism = data.daltonism || 'none';
+            var highContrast = !!data.highContrast;
+
+            var styleTag = document.getElementById('estudemy-accessibility-style');
+            if (!styleTag) {
+                styleTag = document.createElement('style');
+                styleTag.id = 'estudemy-accessibility-style';
+                document.head.appendChild(styleTag);
+            }
+
+            var css = '';
+            if (daltonism === 'achromatopsia') {
+                css += 'body, #game-viewport { filter: grayscale(100%) contrast(125%) !important; }';
+            } else if (daltonism === 'protanopia' || daltonism === 'deuteranopia') {
+                css += 'body, #game-viewport { filter: contrast(130%) saturate(120%) !important; }';
+            } else if (daltonism === 'tritanopia') {
+                css += 'body, #game-viewport { filter: contrast(130%) hue-rotate(15deg) !important; }';
+            } else {
+                css += 'body, #game-viewport { filter: none !important; }';
+            }
+
+            if (highContrast) {
+                css += '\n.dialog-box, .hud-panel { background: #000000 !important; border: 3px solid #FFFFFF !important; color: #FFFFFF !important; }';
+            }
+
+            styleTag.innerHTML = css;
+        };
+
+        window.addEventListener('message', function(event) {
+            var data = event.data;
+            if (typeof data === 'string') {
+                try { data = JSON.parse(data); } catch(e) {}
+            }
+            if (data && (data.type === 'APPLY_ACCESSIBILITY' || data.daltonism !== undefined)) {
+                window.applyAccessibility(data);
+            }
+        });
     </script>
 </body>
 </html>

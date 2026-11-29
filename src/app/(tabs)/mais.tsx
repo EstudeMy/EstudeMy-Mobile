@@ -39,7 +39,7 @@ export default function MaisScreen() {
         },
       ]}
       contentContainerStyle={{
-        paddingBottom: Math.max(insets.bottom + 16, 16),
+        paddingBottom: Math.max(insets.bottom + 100, 120),
       }}
       showsVerticalScrollIndicator={false}
     >
@@ -259,21 +259,7 @@ export default function MaisScreen() {
           <ChevronRight size={20} color={colors.textMuted} />
         </TouchableOpacity>
 
-        {/* Informações de Versão do Aplicativo */}
-        <View style={[styles.versionCard, { backgroundColor: colors.cardSecondary }]}>
-          <View style={styles.versionHeaderRow}>
-            <Info size={16} color="#4F46E5" />
-            <Text style={[styles.versionAppName, { color: colors.text }]}>EstudeMy Mobile</Text>
-          </View>
-          <Text style={[styles.versionNumber, { color: colors.text }]}>
-            {t('more.appVersion') || 'Versão'} {APP_VERSION} <Text style={{ color: colors.textMuted, fontWeight: '700' }}>(Build {APP_BUILD})</Text>
-          </Text>
-          <Text style={[styles.versionEnv, { color: colors.textMuted }]}>
-            Ambiente: {APP_ENVIRONMENT} • Sistema Atualizado
-          </Text>
-        </View>
-
-        {/* Botão Sair da Conta (Logout) */}
+        {/* Botão Sair da Conta (Logout) - Acima das Informações de Versão */}
         <TouchableOpacity
           style={[
             styles.menuItem,
@@ -306,6 +292,20 @@ export default function MaisScreen() {
           </View>
           <ChevronRight size={20} color="#EF4444" />
         </TouchableOpacity>
+
+        {/* Informações de Versão do Aplicativo */}
+        <View style={[styles.versionCard, { backgroundColor: colors.cardSecondary }]}>
+          <View style={styles.versionHeaderRow}>
+            <Info size={16} color="#4F46E5" />
+            <Text style={[styles.versionAppName, { color: colors.text }]}>EstudeMy Mobile</Text>
+          </View>
+          <Text style={[styles.versionNumber, { color: colors.text }]}>
+            {t('more.appVersion') || 'Versão'} {APP_VERSION} <Text style={{ color: colors.textMuted, fontWeight: '700' }}>(Build {APP_BUILD})</Text>
+          </Text>
+          <Text style={[styles.versionEnv, { color: colors.textMuted }]}>
+            Ambiente: {APP_ENVIRONMENT} • Sistema Atualizado
+          </Text>
+        </View>
       </View>
     </ScrollView>
     <GameGuideModal

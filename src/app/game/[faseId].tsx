@@ -638,20 +638,20 @@ export default function GameScreen() {
   const defaultSkin = charKey === 'mago' ? 'mago_arcanista' : charKey === 'guerreiro' ? 'guerreiro_templario' : 'samurai_ronin';
   const skinKey = localSkin || (user as any)?.skin || (user as any)?.skinSelecionada || defaultSkin;
 
-  const accessParams = `&daltonism=${encodeURIComponent(daltonism || 'none')}&highContrast=${highContrast ? 'true' : 'false'}&fontScale=${encodeURIComponent(fontScale || 'normal')}&fontMultiplier=${fontSizeMultiplier || 1.0}`;
-
+  // Parâmetros de acessibilidade são passados dinamicamente via postMessage / injectJavaScript
+  // para evitar recarregar o jogo ou reiniciar a partida durante alterações em tempo real
   const webGameSrc = isMundoAberto
-    ? `/game-pi/mundo_aberto.html?t=${iframeKey}&tema=${activeTema}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}${accessParams}`
-    : `/game-pi/index.html?t=${iframeKey}&tema=${activeTema}&phase=${activePhase}&modo=${activeModo}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}${accessParams}`;
+    ? `/game-pi/mundo_aberto.html?t=${iframeKey}&tema=${activeTema}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}`
+    : `/game-pi/index.html?t=${iframeKey}&tema=${activeTema}&phase=${activePhase}&modo=${activeModo}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}`;
 
   const isAndroid = Platform.OS === 'android';
   const localAndroidGameSrc = isMundoAberto
-    ? `file:///android_asset/game-pi/mundo_aberto.html?t=${iframeKey}&tema=${activeTema}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}${accessParams}`
-    : `file:///android_asset/game-pi/index.html?t=${iframeKey}&tema=${activeTema}&phase=${activePhase}&modo=${activeModo}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}${accessParams}`;
+    ? `file:///android_asset/game-pi/mundo_aberto.html?t=${iframeKey}&tema=${activeTema}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}`
+    : `file:///android_asset/game-pi/index.html?t=${iframeKey}&tema=${activeTema}&phase=${activePhase}&modo=${activeModo}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}`;
 
   const remoteGameSrc = isMundoAberto
-    ? `${cleanBase}/game-pi/mundo_aberto.html?t=${iframeKey}&tema=${activeTema}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}${accessParams}`
-    : `${cleanBase}/game-pi/index.html?t=${iframeKey}&tema=${activeTema}&phase=${activePhase}&modo=${activeModo}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}${accessParams}`;
+    ? `${cleanBase}/game-pi/mundo_aberto.html?t=${iframeKey}&tema=${activeTema}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}`
+    : `${cleanBase}/game-pi/index.html?t=${iframeKey}&tema=${activeTema}&phase=${activePhase}&modo=${activeModo}&personagem=${encodeURIComponent(charKey)}&skin=${encodeURIComponent(skinKey)}`;
 
   const mobileGameSrc = (isAndroid && !useRemoteFallback)
     ? localAndroidGameSrc
@@ -731,7 +731,7 @@ export default function GameScreen() {
           {podeExibirJogo && !isWeb && (
             <WebView
               ref={webViewRef}
-              key={`${iframeKey}-${mobileGameSrc}`}
+              key={iframeKey}
               source={{ uri: mobileGameSrc }}
               style={styles.webView}
               javaScriptEnabled
@@ -996,25 +996,37 @@ const styles = StyleSheet.create({
   },
   floatingControls: {
     position: 'absolute',
-    top: 12,
-    right: 12,
+    top: 8,
+    right: 8,
     flexDirection: 'row',
-    gap: 8,
-    zIndex: 50,
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(10, 15, 29, 0.88)',
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.22)',
+    zIndex: 999,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.5,
+    shadowRadius: 6,
+    elevation: 8,
   },
   floatingControlBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(0,0,0,0.65)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.3)',
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(30, 41, 59, 0.85)',
+    borderWidth: 1.2,
+    borderColor: 'rgba(255,255,255,0.25)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   accessibilityGameBtn: {
     backgroundColor: '#FFFFFF',
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: '#0284C7',
   },
   angleLabelText: {

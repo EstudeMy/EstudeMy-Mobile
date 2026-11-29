@@ -720,6 +720,15 @@
             gap: 8px;
         }
 
+        @media (max-width: 980px), (orientation: landscape) {
+            #top-actions-group {
+                margin-right: 215px !important;
+            }
+            #top-actions-group .exit-btn {
+                display: none !important;
+            }
+        }
+
         .top-action-btn {
             background: rgba(15, 23, 42, 0.88);
             color: #f1f5f9;
@@ -2273,6 +2282,15 @@
             highContrast: hcParam,
             fontScale: fsParam || 'normal'
           });
+        }
+      } catch (e) {}
+      // Se estiver executando dentro do app (WebView ou iframe da aplicação)
+      try {
+        if (window.ReactNativeWebView || window.parent !== window) {
+          var exitBtn = document.querySelector('.top-action-btn.exit-btn');
+          if (exitBtn) exitBtn.style.display = 'none';
+          var topGrp = document.getElementById('top-actions-group');
+          if (topGrp) topGrp.style.marginRight = '215px';
         }
       } catch (e) {}
     </script>

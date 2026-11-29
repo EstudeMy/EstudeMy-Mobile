@@ -72,7 +72,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="minhas-trilhas"
         options={{
-          title: t('common.myTrails') || 'Minhas Trilhas',
+          title: t('myTrails.title') || 'Minhas Trilhas',
           href: isProfessor ? '/minhas-trilhas' : null,
           tabBarIcon: ({ color, size }) => <BookOpen color={color} size={size} />,
         }}

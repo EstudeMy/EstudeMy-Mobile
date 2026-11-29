@@ -1,5 +1,6 @@
 import React from 'react';
 import { TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { usePathname } from 'expo-router';
 import { useTheme } from '../contexts/ThemeContext';
 import { AccessibilityIcon } from './AccessibilityIcon';
 
@@ -9,10 +10,12 @@ import { AccessibilityIcon } from './AccessibilityIcon';
  * escala de fonte e daltonismo em qualquer tela do aplicativo.
  */
 export const FloatingAccessibilityButton: React.FC = () => {
+  const pathname = usePathname();
   const { openAccessibilityModal, isAccessibilityModalVisible, highContrast, isDark } = useTheme();
 
-  // Não exibe se o próprio modal já estiver aberto
-  if (isAccessibilityModalVisible) return null;
+  // Não exibe dentro do jogo (o jogo possui seus próprios controles integrados na barra superior)
+  // nem se o próprio modal de acessibilidade já estiver aberto
+  if (isAccessibilityModalVisible || pathname?.includes('/game')) return null;
 
   return (
     <TouchableOpacity
@@ -42,11 +45,11 @@ export const FloatingAccessibilityButton: React.FC = () => {
 const styles = StyleSheet.create({
   floatingBtn: {
     position: 'absolute',
-    bottom: Platform.OS === 'web' ? 24 : 88,
-    right: 18,
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    bottom: Platform.OS === 'web' ? 24 : 72,
+    right: 14,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: '#FFFFFF',
     borderWidth: 2.5,
     borderColor: '#0284C7',

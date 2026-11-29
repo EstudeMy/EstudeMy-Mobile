@@ -24,6 +24,7 @@
     "day": "day",
     "searchResults": "Search Results",
     "more": "More",
+    "myTrails": "My Trails",
     "roles": {
       "ALUNO": "Student",
       "PROFESSOR": "Teacher",

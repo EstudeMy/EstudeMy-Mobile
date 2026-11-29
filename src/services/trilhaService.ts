@@ -35,21 +35,95 @@ export interface Trilha {
 }
 
 export const listarTrilhas = async (): Promise<Trilha[]> => {
-  const response = await api.get(API_ENDPOINTS.TRILHAS.LISTAR);
-  return response.data || [];
+  try {
+    const response = await api.get(API_ENDPOINTS.TRILHAS.LISTAR);
+    const data = response.data;
+    if (Array.isArray(data)) return data;
+    if (data && Array.isArray(data.trilhas)) return data.trilhas;
+    if (data && Array.isArray(data.data)) return data.data;
+    if (data && Array.isArray(data.items)) return data.items;
+    return [];
+  } catch (err) {
+    logger.error('Erro ao listar trilhas:', err);
+    return [];
+  }
 };
 
-export const listarMinhasTrilhas = async (userId: string): Promise<Trilha[]> => {
-  if (!userId) return [];
+export const listarMinhasTrilhas = async (userOrId: any): Promise<Trilha[]> => {
+  if (!userOrId) return [];
   try {
-    const all = await listarTrilhas();
-    const cleanUserId = userId.trim();
-    return all.filter((t) => {
-      if (!t.criadoPor) return false;
-      if (typeof t.criadoPor === 'string') {
-        return t.criadoPor === cleanUserId;
+    // 1. Tenta endpoint dedicado de minhas trilhas se o backend fornecer
+    try {
+      const directResponse = await api.get('/api/trilhas/minhas');
+      const directData = directResponse.data;
+      const directList = Array.isArray(directData)
+        ? directData
+        : Array.isArray(directData?.trilhas)
+        ? directData.trilhas
+        : Array.isArray(directData?.data)
+        ? directData.data
+        : null;
+      if (directList && directList.length > 0) {
+        return directList;
       }
-      return (t.criadoPor as any)._id === cleanUserId || (t.criadoPor as any).id === cleanUserId;
+    } catch {}
+
+    // 2. Busca todas as trilhas e realiza match abrangente por todos os identificadores
+    const all = await listarTrilhas();
+    if (!Array.isArray(all) || all.length === 0) return [];
+
+    let id = '';
+    let email = '';
+    let nome = '';
+    let username = '';
+
+    if (typeof userOrId === 'string') {
+      id = userOrId.trim();
+    } else if (typeof userOrId === 'object') {
+      id = (userOrId._id || userOrId.id || '').toString().trim();
+      email = (userOrId.email || '').toString().trim().toLowerCase();
+      nome = (userOrId.nome || '').toString().trim().toLowerCase();
+      username = (userOrId.username || '').toString().trim().toLowerCase();
+    }
+
+    return all.filter((t: any) => {
+      if (!t) return false;
+
+      const candidates = [
+        t.criadoPor,
+        t.criador,
+        t.autor,
+        t.usuarioId,
+        t.usuario,
+        t.userId,
+        t.criado_por,
+        t.professor,
+        t.professorId,
+        t.owner,
+      ];
+
+      for (const c of candidates) {
+        if (!c) continue;
+        if (typeof c === 'string') {
+          const cStr = c.trim();
+          if (id && cStr === id) return true;
+          if (email && cStr.toLowerCase() === email) return true;
+          if (nome && cStr.toLowerCase() === nome) return true;
+          if (username && cStr.toLowerCase() === username) return true;
+        } else if (typeof c === 'object') {
+          const cId = (c._id || c.id || '').toString().trim();
+          const cEmail = (c.email || '').toString().trim().toLowerCase();
+          const cNome = (c.nome || '').toString().trim().toLowerCase();
+          const cUser = (c.username || '').toString().trim().toLowerCase();
+
+          if (id && cId === id) return true;
+          if (email && cEmail && cEmail === email) return true;
+          if (nome && cNome && cNome === nome) return true;
+          if (username && cUser && cUser === username) return true;
+        }
+      }
+
+      return false;
     });
   } catch (err) {
     logger.error('Erro ao listar trilhas do professor:', err);

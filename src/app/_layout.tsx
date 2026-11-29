@@ -58,7 +58,7 @@ function RootLayoutContent() {
 
 export default function RootLayout() {
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider style={{ flex: 1, width: '100%', height: '100%' }}>
       <AuthProvider>
         <ThemeProvider>
           <LanguageProvider>

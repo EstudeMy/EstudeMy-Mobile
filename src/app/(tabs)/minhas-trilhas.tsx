@@ -92,7 +92,7 @@ export default function MinhasTrilhasScreen() {
     const userId = user._id || user.id || '';
     try {
       const [list, codes, extratoData] = await Promise.all([
-        listarMinhasTrilhas(userId),
+        listarMinhasTrilhas(user),
         getAllKnownTrailCodes(),
         obterExtratoProfessor(userId),
       ]);
