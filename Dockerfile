@@ -6,10 +6,12 @@ WORKDIR /app
 
 # Instala dependências do projeto
 COPY package*.json .npmrc* ./
+COPY scripts/ ./scripts/
 RUN npm ci
 
 # Copia todo o código-fonte
 COPY . ./
+RUN node ./scripts/patch-react-devtools.js
 
 # Define argumentos de build e variáveis de ambiente
 ARG EXPO_PUBLIC_API_URL=http://localhost:5000
@@ -45,9 +47,11 @@ FROM node:22-alpine AS dev
 WORKDIR /app
 
 COPY package*.json .npmrc* ./
+COPY scripts/ ./scripts/
 RUN npm ci
 
 COPY . ./
+RUN node ./scripts/patch-react-devtools.js
 
 ENV NODE_ENV=development
 EXPOSE 8081

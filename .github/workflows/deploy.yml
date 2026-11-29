@@ -15,7 +15,7 @@ permissions:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
+  IMAGE_NAME: estudemy/estudemy-mobile
 
 jobs:
   # ============================================================================
@@ -100,16 +100,19 @@ jobs:
     if: (github.ref == 'refs/heads/main' && github.event_name == 'push') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
-      - name: Validar Configuração de Secrets
+      - name: Verificar se Secret CLOUD_SSH_PRIVATE_KEY está configurada
+        id: check_ssh
         run: |
-          if [ -z "${{ secrets.CLOUD_SSH_PRIVATE_KEY }}" ]; then
-            echo "::error::Secret CLOUD_SSH_PRIVATE_KEY não está configurada no repositório!"
-            echo "Configure o conteúdo do arquivo C:\AWS\EstudeMy.pem em Settings > Secrets and variables > Actions > CLOUD_SSH_PRIVATE_KEY"
-            exit 1
+          if [ -n "${{ secrets.CLOUD_SSH_PRIVATE_KEY }}" ]; then
+            echo "has_ssh=true" >> $GITHUB_OUTPUT
+            echo "✅ Secret CLOUD_SSH_PRIVATE_KEY detectada."
+          else
+            echo "has_ssh=false" >> $GITHUB_OUTPUT
+            echo "::warning::Secret CLOUD_SSH_PRIVATE_KEY não configurada no repositório. O deploy na AWS será ignorado até a configuração do secret."
           fi
-          echo "✅ Secret CLOUD_SSH_PRIVATE_KEY configurada."
 
       - name: Executar Deploy no Servidor Host via SSH
+        if: steps.check_ssh.outputs.has_ssh == 'true'
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.CLOUD_SERVER_HOST || '18.222.3.101' }}
@@ -151,6 +154,16 @@ jobs:
               exit 1
             fi
 
+      - name: Resumo do Deploy no Servidor
+        run: |
+          if [ "${{ steps.check_ssh.outputs.has_ssh }}" == "true" ]; then
+            echo "### 🚀 Deploy Remoto AWS EC2 Concluído!" >> $GITHUB_STEP_SUMMARY
+            echo "O servidor host atualizou a imagem \`ghcr.io/estudemy/estudemy-mobile:latest\` com sucesso." >> $GITHUB_STEP_SUMMARY
+          else
+            echo "### ℹ️ Deploy Remoto AWS EC2 Ignorado" >> $GITHUB_STEP_SUMMARY
+            echo "A secret \`CLOUD_SSH_PRIVATE_KEY\` não foi configurada nos segredos do repositório." >> $GITHUB_STEP_SUMMARY
+          fi
+
   # ============================================================================
   # 4. Build Automático do APK Android no Expo Application Services (EAS)
   # ============================================================================
@@ -163,34 +176,43 @@ jobs:
       - name: Checkout do código
         uses: actions/checkout@v4
 
+      - name: Verificar se Secret EXPO_TOKEN está configurada
+        id: check_token
+        run: |
+          if [ -n "${{ secrets.EXPO_TOKEN }}" ]; then
+            echo "has_token=true" >> $GITHUB_OUTPUT
+            echo "✅ Secret EXPO_TOKEN detectada."
+          else
+            echo "has_token=false" >> $GITHUB_OUTPUT
+            echo "::warning::Secret EXPO_TOKEN não configurada no repositório. O build do APK via EAS será ignorado até que a chave seja adicionada em Settings > Secrets."
+          fi
+
       - name: Configurar Node.js 22 LTS
+        if: steps.check_token.outputs.has_token == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'npm'
 
       - name: Configurar EAS CLI
+        if: steps.check_token.outputs.has_token == 'true'
         uses: expo/expo-github-action@v8
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
 
       - name: Instalar Dependências
+        if: steps.check_token.outputs.has_token == 'true'
         run: npm ci
 
-      - name: Validar Secret EXPO_TOKEN & Disparar Build no EAS
+      - name: Disparar Build no EAS
+        if: steps.check_token.outputs.has_token == 'true'
         run: |
-          if [ -z "${{ secrets.EXPO_TOKEN }}" ]; then
-            echo "::error::Secret EXPO_TOKEN não configurada no repositório!"
-            echo "Para habilitar o build automático de APK:"
-            echo "1. Gere um access token pessoal em https://expo.dev/settings/access-tokens"
-            echo "2. Adicione no GitHub em Settings > Secrets and variables > Actions com o nome EXPO_TOKEN"
-            exit 1
-          fi
           echo "🚀 Disparando build do APK Android no EAS (perfil: preview)..."
           eas build --platform android --profile preview --non-interactive --no-wait
 
       - name: Publicar Resumo do Build do APK no Job Summary
+        if: steps.check_token.outputs.has_token == 'true'
         run: |
           echo "### 📱 Build do APK Android Disparado com Sucesso!" >> $GITHUB_STEP_SUMMARY
           echo "O pipeline acionou a compilação do APK nativo nos servidores do Expo Application Services (EAS)." >> $GITHUB_STEP_SUMMARY
@@ -200,3 +222,12 @@ jobs:
           echo "- **Projeto EAS:** \`@estudemys-team/EstudeMy-Mobile\`" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "🔗 **Acompanhe o status e baixe o APK gerado:** [Expo Dashboard - Builds](https://expo.dev/accounts/estudemys-team/projects/EstudeMy-Mobile/builds)" >> $GITHUB_STEP_SUMMARY
+
+      - name: Resumo Informativo (Caso EXPO_TOKEN não configurada)
+        if: steps.check_token.outputs.has_token != 'true'
+        run: |
+          echo "### ℹ️ Build do APK Android Ignorado" >> $GITHUB_STEP_SUMMARY
+          echo "A secret \`EXPO_TOKEN\` não foi configurada nos segredos do repositório GitHub." >> $GITHUB_STEP_SUMMARY
+          echo "Para habilitar compilação automática a cada push:" >> $GITHUB_STEP_SUMMARY
+          echo "1. Crie um token pessoal no Expo: https://expo.dev/settings/access-tokens" >> $GITHUB_STEP_SUMMARY
+          echo "2. Adicione nas configurações do GitHub: Settings > Secrets and variables > Actions > New repository secret (\`EXPO_TOKEN\`)" >> $GITHUB_STEP_SUMMARY

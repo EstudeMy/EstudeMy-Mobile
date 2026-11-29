@@ -30,7 +30,6 @@ import {
 } from '../../services/faseService';
 import { gerarFaseComIA } from '../../services/aiPhaseGeneratorService';
 import {
-  BookOpen,
   Plus,
   Trash2,
   Edit3,
@@ -42,8 +41,6 @@ import {
   ChevronDown,
   ChevronUp,
   Save,
-  Check,
-  AlertTriangle,
 } from 'lucide-react-native';
 
 interface TeacherContentManagerProps {
@@ -113,15 +110,15 @@ export default function TeacherContentManager({
       ]);
       setSecoes(Array.isArray(secoesData) ? secoesData : []);
       setFases(Array.isArray(fasesData) ? fasesData : []);
-      if (secoesData && secoesData.length > 0 && !expandedSecaoId) {
-        setExpandedSecaoId(secoesData[0]._id);
+      if (secoesData && secoesData.length > 0) {
+        setExpandedSecaoId((prev) => prev || secoesData[0]._id);
       }
     } catch (err) {
       console.warn('Erro ao carregar seções e fases da trilha:', err);
     } finally {
       setLoading(false);
     }
-  }, [selectedTrailId, expandedSecaoId]);
+  }, [selectedTrailId]);
 
   useEffect(() => {
     if (selectedTrailId) {
