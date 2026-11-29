@@ -12,7 +12,6 @@ import {
   Platform,
 } from 'react-native';
 import { useTheme } from '../../contexts/ThemeContext';
-import { useLanguage } from '../../contexts/LanguageContext';
 import { Trilha } from '../../services/trilhaService';
 import {
   Secao,

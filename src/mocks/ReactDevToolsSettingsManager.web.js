@@ -8,9 +8,9 @@ function getGlobalHookSettings() {
   return null;
 }
 
-var manager = {
-  setGlobalHookSettings: setGlobalHookSettings,
-  getGlobalHookSettings: getGlobalHookSettings,
+const manager = {
+  setGlobalHookSettings,
+  getGlobalHookSettings,
 };
 
 module.exports = manager;
